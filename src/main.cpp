@@ -92,6 +92,8 @@ int COL_HOLD_MOVE[] = {0,0,255};
 int COL_UNAVAILABLE[] = {255,90,0};
 int COL_SPECIAL[] = {80,0,255};
 
+int COL_MAINTAIN[] = {0,255,255};
+
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //   CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES  CLASSES    //
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -355,6 +357,7 @@ Freenove_ESP32_WS2812 strip = Freenove_ESP32_WS2812(6, P_CLED, 0);
 bool panelLocked = false;
 bool continuousUp = false;
 bool continuousDown = false;
+bool maintainMode = false;
 
 // Stall Detection
 uint32_t msStalled = 0;
@@ -426,9 +429,19 @@ void setup() {
 
 unsigned long startTimeEnc = micros();
 unsigned long startTimeStd = millis();
+unsigned long startTimeMaint = millis();
 
 void loop() {
   
+  //maintain clock (60s)
+  if(millis() - startTimeMaint > 60000) {
+    if (maintainMode) {
+      runToTop();
+      changeLEDcolor(LED_UP,COL_MAINTAIN);
+    }
+    startTimeMaint = millis();
+  }
+
   //~2us completion time
   if(micros() - startTimeEnc > ENC_SAMPLE_PERIOD) {
     checkEncoder();
@@ -624,6 +637,17 @@ void buttonUpMultiTap(int timesTapped) {
       }
       break;
     case 7:
+      if (!panelLocked) {
+        maintainMode = !maintainMode;
+        if (maintainMode) {
+          Serial.print("Entering maintain mode.");
+          changeLEDcolor(LED_UP,COL_MAINTAIN);
+        } else {
+          changeLEDcolor(LED_UP,COL_DEFAULT);
+        }
+      }
+      break;
+    case 11:
       if (!panelLocked) {
         overrideEnabled = !overrideEnabled;
         Serial.print("Toggled master override.  Enabled: "); Serial.println(overrideEnabled);
